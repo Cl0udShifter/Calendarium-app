@@ -20,7 +20,7 @@
           "date": "2026-11-28",
           "localizedDescription": "Zoom Mes/Ano/Anos no calendario, seletor de tema (Sistema/Claro/Escuro), filtros segmentados e seletor de periodo em folha na tela de Lembretes, gestos rapidos (toque longo e swipe), indicador visual de concluidos e dias com 4+ lembretes, e correcao visual ao arrastar meses.",
           "downloadURL": "https://github.com/Cl0udShifter/Calendarium-app/releases/download/v0.1.1/calendarium-ios-v0.1.1-unsigned.ipa",
-          "size": 8896854,
+          "size": 8881252,
           "minOSVersion": "13.0"
         },
         {
