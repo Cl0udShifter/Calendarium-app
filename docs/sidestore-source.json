@@ -20,7 +20,7 @@
           "date": "2026-11-28",
           "localizedDescription": "Primeira pre-release do Calendarium: calendario mensal, lista de lembretes e datas do Brasil, criacao rapida, notificacoes locais, backup JSON e atualizador via GitHub Releases.",
           "downloadURL": "https://github.com/Cl0udShifter/Calendarium-app/releases/download/v0.1.0/calendarium-ios-v0.1.0-unsigned.ipa",
-          "size": 0,
+          "size": 8896854,
           "minOSVersion": "13.0"
         }
       ],
