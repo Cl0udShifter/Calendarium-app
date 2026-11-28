@@ -9,8 +9,8 @@
 ## Ambiente Windows e Comandos Exatos
 - JDK 17 (Zulu 11 vem antes no PATH): `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot"`
 - Android SDK: `C:\Users\Daniel\AppData\Local\Android\Sdk` (`adb` disponivel no PATH).
-- Bootstrap Flutter (se ainda nao instalado): `winget install Google.Flutter` e depois `flutter create . --platforms=android,ios --org com.cl0udshifter --project-name calendarium_app`
-- Dependencias + codegen Drift: `flutter pub get; dart run build_runner build --delete-conflicting-outputs`
+- Flutter SDK: `C:\Users\Daniel\flutter\bin` (no PATH do usuario).
+- Dependencias + codegen Drift: `flutter pub get; dart run build_runner build`
 - Format + Lint: `dart format --output=none --set-exit-if-changed .; flutter analyze`
 - Testes: `flutter test`
 - Build Android APK: `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot"; flutter build apk --release`
