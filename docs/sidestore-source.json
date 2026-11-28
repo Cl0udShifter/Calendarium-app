@@ -1,0 +1,34 @@
+{
+  "name": "Calendarium Releases",
+  "identifier": "com.cl0udshifter.calendarium.source",
+  "subtitle": "Calendario, lembretes rapidos e datas do Brasil",
+  "description": "Fonte oficial do Calendarium App para instalacao e atualizacao via SideStore ou AltStore no iOS.",
+  "website": "https://github.com/Cl0udShifter/Calendarium-app",
+  "tintColor": "#E05A47",
+  "apps": [
+    {
+      "name": "Calendarium",
+      "bundleIdentifier": "com.cl0udshifter.calendariumApp",
+      "developerName": "Daniel Contreira",
+      "subtitle": "Calendario simples, lembretes rapidos e feriados do Brasil",
+      "localizedDescription": "Aplicativo local-first de calendario mensal, lista unificada de lembretes e datas automaticas do Brasil (feriados nacionais, pontos facultativos e datas comemorativas) com notificacoes offline e backup JSON.",
+      "tintColor": "#E05A47",
+      "category": "productivity",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-11-28",
+          "localizedDescription": "Primeira pre-release do Calendarium: calendario mensal, lista de lembretes e datas do Brasil, criacao rapida, notificacoes locais, backup JSON e atualizador via GitHub Releases.",
+          "downloadURL": "https://github.com/Cl0udShifter/Calendarium-app/releases/download/v0.1.0/calendarium-ios-v0.1.0-unsigned.ipa",
+          "size": 0,
+          "minOSVersion": "13.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
