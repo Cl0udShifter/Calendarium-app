@@ -131,6 +131,7 @@ abstract final class BackupCodec {
       'notifyOnBrazilHolidays': settings.notifyOnBrazilHolidays,
       'autoCheckUpdatesOnLaunch': settings.autoCheckUpdatesOnLaunch,
       'skippedReleaseTag': settings.skippedReleaseTag,
+      'themeMode': settings.themeMode.wireValue,
     };
   }
 
@@ -156,6 +157,7 @@ abstract final class BackupCodec {
     final notifyOnBrazilHolidays = map['notifyOnBrazilHolidays'];
     final autoCheckUpdatesOnLaunch = map['autoCheckUpdatesOnLaunch'];
     final skippedReleaseTag = map['skippedReleaseTag'];
+    final themeModeRaw = map['themeMode'];
 
     if (weekStartsOnMonday is! bool ||
         showNationalHolidays is! bool ||
@@ -163,11 +165,24 @@ abstract final class BackupCodec {
         showCommemorativeDates is! bool ||
         notifyOnBrazilHolidays is! bool ||
         autoCheckUpdatesOnLaunch is! bool ||
-        (skippedReleaseTag != null && skippedReleaseTag is! String)) {
+        (skippedReleaseTag != null && skippedReleaseTag is! String) ||
+        (themeModeRaw != null && themeModeRaw is! String)) {
       return const Err(
         BackupFailure(
           code: CoreErrorCode.invalidJson,
           message: 'Configuracoes invalidas no arquivo de backup.',
+        ),
+      );
+    }
+
+    final themeMode = themeModeRaw == null
+        ? AppThemeMode.system
+        : AppThemeMode.tryFromWireValue(themeModeRaw as String);
+    if (themeMode == null) {
+      return const Err(
+        BackupFailure(
+          code: CoreErrorCode.invalidJson,
+          message: 'Modo de tema invalido no arquivo de backup.',
         ),
       );
     }
@@ -182,6 +197,7 @@ abstract final class BackupCodec {
         notifyOnBrazilHolidays: notifyOnBrazilHolidays,
         autoCheckUpdatesOnLaunch: autoCheckUpdatesOnLaunch,
         skippedReleaseTag: skippedReleaseTag as String?,
+        themeMode: themeMode,
       ),
     );
   }

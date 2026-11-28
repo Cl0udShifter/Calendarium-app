@@ -54,6 +54,31 @@ enum ReminderColorToken {
   }
 }
 
+enum AppThemeMode {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const AppThemeMode(this.wireValue);
+
+  final String wireValue;
+
+  static AppThemeMode? tryFromWireValue(String value) {
+    for (final mode in values) {
+      if (mode.wireValue == value) return mode;
+    }
+    return null;
+  }
+
+  static AppThemeMode fromWireValue(String value) {
+    final parsed = tryFromWireValue(value);
+    if (parsed == null) {
+      throw FormatException('Unknown AppThemeMode: "$value"');
+    }
+    return parsed;
+  }
+}
+
 enum AutoDateCategory {
   nationalHoliday,
   optionalPoint,

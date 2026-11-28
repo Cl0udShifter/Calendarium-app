@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/calendarium_core.dart';
@@ -105,6 +108,107 @@ class _RemindersScreenState extends State<RemindersScreen> {
     };
   }
 
+  String _rangeSubtitle(_TimelineRange range) {
+    return switch (range) {
+      _TimelineRange.next30Days => 'Ontem até os próximos 30 dias',
+      _TimelineRange.currentMonth =>
+        'Todo o mês de ${CalendariumFormat.monthFull(widget.today.month).toLowerCase()}',
+      _TimelineRange.currentYear =>
+        'Janeiro a dezembro de ${widget.today.year}',
+    };
+  }
+
+  Future<void> _openRangePickerSheet() async {
+    final picked = await showModalBottomSheet<_TimelineRange>(
+      context: context,
+      builder: (ctx) {
+        final c = ctx.colors;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.border,
+                      borderRadius: BorderRadius.circular(
+                        CalendariumRadii.full,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Período exibido',
+                    style: CalendariumTypography.title(c.ink)),
+                const SizedBox(height: 10),
+                for (final range in _TimelineRange.values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Material(
+                      color: range == _range ? c.surfaceElevated : c.surface,
+                      borderRadius: BorderRadius.circular(CalendariumRadii.md),
+                      child: InkWell(
+                        key: ValueKey<String>('range_option_${range.name}'),
+                        borderRadius: BorderRadius.circular(
+                          CalendariumRadii.md,
+                        ),
+                        onTap: () => Navigator.of(ctx).pop(range),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      _rangeLabel(range),
+                                      style: CalendariumTypography.bodyMedium(
+                                        range == _range ? c.primary : c.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _rangeSubtitle(range),
+                                      style: CalendariumTypography.caption(
+                                        c.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (range == _range)
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 18,
+                                  color: c.primary,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null && picked != _range && mounted) {
+      unawaited(HapticFeedback.selectionClick());
+      _updateFilter(() => _range = picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -122,41 +226,35 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   style: CalendariumTypography.headline(c.ink),
                 ),
               ),
-              PopupMenuButton<_TimelineRange>(
-                key: const ValueKey<String>('timeline_range_button'),
-                initialValue: _range,
-                onSelected: (value) => _updateFilter(() => _range = value),
-                itemBuilder: (_) => <PopupMenuEntry<_TimelineRange>>[
-                  for (final r in _TimelineRange.values)
-                    PopupMenuItem<_TimelineRange>(
-                      value: r,
-                      child: Text(_rangeLabel(r)),
-                    ),
-                ],
-                child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(CalendariumRadii.full),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        _rangeLabel(_range),
-                        style: CalendariumTypography.caption(c.ink).copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: CalendariumTypography.tabular,
+              Material(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(CalendariumRadii.full),
+                child: InkWell(
+                  key: const ValueKey<String>('timeline_range_button'),
+                  onTap: _openRangePickerSheet,
+                  borderRadius: BorderRadius.circular(CalendariumRadii.full),
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          _rangeLabel(_range),
+                          style: CalendariumTypography.caption(c.ink).copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: CalendariumTypography.tabular,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 16,
-                        color: c.muted,
-                      ),
-                    ],
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: c.muted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -165,62 +263,85 @@ class _RemindersScreenState extends State<RemindersScreen> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            key: const ValueKey<String>('timeline_search_field'),
-            controller: _searchController,
-            onChanged: (_) => _updateFilter(() {}),
-            decoration: InputDecoration(
-              hintText: 'Buscar lembretes ou datas BR',
-              prefixIcon: Icon(Icons.search_rounded, size: 20, color: c.muted),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        _updateFilter(() {});
-                      },
-                      icon: Icon(Icons.close_rounded, size: 18, color: c.muted),
-                    )
-                  : null,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 34,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
             children: <Widget>[
-              _FilterChipButton(
-                label: 'Todos',
-                selected: _source == _SourceFilter.all,
-                onTap: () => _updateFilter(() => _source = _SourceFilter.all),
-              ),
-              const SizedBox(width: 8),
-              _FilterChipButton(
-                label: 'Lembretes',
-                selected: _source == _SourceFilter.remindersOnly,
-                onTap: () => _updateFilter(
-                  () => _source = _SourceFilter.remindersOnly,
+              Expanded(
+                child: TextField(
+                  key: const ValueKey<String>('timeline_search_field'),
+                  controller: _searchController,
+                  onChanged: (_) => _updateFilter(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar lembretes ou datas',
+                    prefixIcon:
+                        Icon(Icons.search_rounded, size: 20, color: c.muted),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              _updateFilter(() {});
+                            },
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: c.muted,
+                            ),
+                          )
+                        : null,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              _FilterChipButton(
-                label: 'Datas BR',
-                selected: _source == _SourceFilter.brazilDatesOnly,
-                onTap: () => _updateFilter(
-                  () => _source = _SourceFilter.brazilDatesOnly,
-                ),
-              ),
-              const SizedBox(width: 8),
-              _FilterChipButton(
-                label: _includeCompleted ? 'Com concluídos' : 'Sem concluídos',
-                selected: !_includeCompleted,
-                onTap: () => _updateFilter(
-                  () => _includeCompleted = !_includeCompleted,
+              Tooltip(
+                message: _includeCompleted
+                    ? 'Ocultar lembretes concluídos'
+                    : 'Mostrar lembretes concluídos',
+                child: Semantics(
+                  button: true,
+                  toggled: !_includeCompleted,
+                  label: _includeCompleted
+                      ? 'Ocultar lembretes concluídos'
+                      : 'Mostrar lembretes concluídos',
+                  child: Material(
+                    color: _includeCompleted
+                        ? c.surface
+                        : c.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(CalendariumRadii.md),
+                    child: InkWell(
+                      key: const ValueKey<String>('toggle_completed_button'),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _updateFilter(
+                          () => _includeCompleted = !_includeCompleted,
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(CalendariumRadii.md),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          _includeCompleted
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 20,
+                          color: _includeCompleted ? c.muted : c.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _SourceSegmentedControl(
+            current: _source,
+            onSelected: (value) {
+              HapticFeedback.selectionClick();
+              _updateFilter(() => _source = value);
+            },
           ),
         ),
         const SizedBox(height: 10),
@@ -236,7 +357,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          'Nao foi possivel carregar sua agenda.',
+                          'Não foi possível carregar sua agenda.',
                           style: CalendariumTypography.title(c.ink),
                           textAlign: TextAlign.center,
                         ),
@@ -275,7 +396,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
               final items = snapshot.data ?? const <TimelineOccurrence>[];
               if (items.isEmpty) {
-                final hasQuery = _searchController.text.trim().isNotEmpty;
+                final hasActiveFilters =
+                    _searchController.text.trim().isNotEmpty ||
+                        _source != _SourceFilter.all ||
+                        !_includeCompleted;
                 return Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -296,21 +420,21 @@ class _RemindersScreenState extends State<RemindersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            hasQuery
+                            hasActiveFilters
                                 ? 'Nenhum resultado encontrado'
-                                : 'Nada agendado neste periodo',
+                                : 'Nada agendado neste período',
                             style: CalendariumTypography.title(c.ink),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            hasQuery
+                            hasActiveFilters
                                 ? 'Tente outro termo ou ajuste os filtros acima.'
-                                : 'Crie um lembrete rapido ou amplie o periodo para ver datas futuras.',
+                                : 'Crie um lembrete rápido ou amplie o período para ver datas futuras.',
                             style: CalendariumTypography.body(c.muted),
                           ),
                           const SizedBox(height: 14),
                           FilledButton(
-                            onPressed: hasQuery
+                            onPressed: hasActiveFilters
                                 ? () {
                                     _searchController.clear();
                                     _updateFilter(() {
@@ -328,7 +452,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
                               ),
                             ),
                             child: Text(
-                              hasQuery ? 'Limpar filtros' : 'Novo lembrete',
+                              hasActiveFilters
+                                  ? 'Limpar filtros'
+                                  : 'Novo lembrete',
                             ),
                           ),
                         ],
@@ -338,7 +464,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 );
               }
 
-              // Group chronologically by LocalDate
               final groups =
                   <({LocalDate date, List<TimelineOccurrence> items})>[];
               for (final item in items) {
@@ -409,20 +534,20 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   Widget _buildItemTile(BuildContext context, TimelineOccurrence item) {
     final c = context.colors;
+    final isReminder = item.kind == TimelineItemKind.userReminder &&
+        item.sourceReminderId != null;
+
     final card = OccurrenceCard(
       key: ValueKey<String>('timeline_${item.occurrenceId}'),
       occurrence: item,
       defaultAllDayTime: widget.settings.defaultAllDayNotifyTime,
-      onTap: item.kind == TimelineItemKind.userReminder
-          ? () => widget.onEditOccurrence(item)
-          : null,
-      onToggleComplete: item.kind == TimelineItemKind.userReminder
-          ? () => widget.onToggleOccurrence(item)
-          : null,
+      onTap: isReminder ? () => widget.onEditOccurrence(item) : null,
+      onLongPress: isReminder ? () => widget.onDeleteReminder(item) : null,
+      onToggleComplete:
+          isReminder ? () => widget.onToggleOccurrence(item) : null,
     );
 
-    if (item.kind != TimelineItemKind.userReminder ||
-        item.sourceReminderId == null) {
+    if (!isReminder) {
       return card;
     }
 
@@ -447,36 +572,83 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 }
 
-class _FilterChipButton extends StatelessWidget {
-  const _FilterChipButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
+class _SourceSegmentedControl extends StatelessWidget {
+  const _SourceSegmentedControl({
+    required this.current,
+    required this.onSelected,
   });
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final _SourceFilter current;
+  final ValueChanged<_SourceFilter> onSelected;
+
+  String _label(_SourceFilter filter) {
+    return switch (filter) {
+      _SourceFilter.all => 'Tudo',
+      _SourceFilter.remindersOnly => 'Lembretes',
+      _SourceFilter.brazilDatesOnly => 'Datas',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Material(
-      color: selected ? c.primary : c.surface,
-      borderRadius: BorderRadius.circular(CalendariumRadii.full),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(CalendariumRadii.full),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: CalendariumTypography.caption(
-              selected ? c.onPrimary : c.muted,
-            ).copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
+    const filters = _SourceFilter.values;
+    final activeIndex = filters.indexOf(current);
+    final pillColor =
+        c.brightness == Brightness.dark ? c.surfaceElevated : c.bg;
+
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(CalendariumRadii.md),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segmentWidth = constraints.maxWidth / filters.length;
+          return Stack(
+            children: <Widget>[
+              AnimatedPositioned(
+                duration: CalendariumMotion.resolve(
+                  context,
+                  CalendariumMotion.standard,
+                ),
+                curve: CalendariumMotion.easeOut,
+                left: activeIndex * segmentWidth,
+                top: 0,
+                bottom: 0,
+                width: segmentWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: pillColor,
+                    borderRadius: BorderRadius.circular(CalendariumRadii.sm),
+                  ),
+                ),
+              ),
+              Row(
+                children: <Widget>[
+                  for (final filter in filters)
+                    Expanded(
+                      child: GestureDetector(
+                        key: ValueKey<String>('source_filter_${filter.name}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelected(filter),
+                        child: Center(
+                          child: Text(
+                            _label(filter),
+                            style: CalendariumTypography.label(
+                              filter == current ? c.primary : c.muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

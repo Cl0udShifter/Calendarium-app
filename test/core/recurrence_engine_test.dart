@@ -238,9 +238,55 @@ void main() {
       final oct12 = summary.days[date];
       expect(oct12, isNotNull);
       expect(oct12!.reminderCount, 5);
+      expect(oct12.pendingReminderCount, 5);
+      expect(oct12.completedReminderCount, 0);
       expect(oct12.reminderColors.length, 3);
+      expect(oct12.reminderMarkers.length, 3);
       expect(oct12.hasNationalHoliday, isTrue);
       expect(oct12.hasCommemorativeDate, isTrue);
+    });
+
+    test(
+        'buildMonthSummary separates pending vs completed markers with pending first',
+        () {
+      final date = LocalDate(2026, 11, 27);
+      final reminders = <Reminder>[
+        _makeReminder(
+          id: 'done-1',
+          date: date,
+          color: ReminderColorToken.coral,
+          isCompleted: true,
+        ),
+        _makeReminder(
+          id: 'pending-1',
+          date: date,
+          color: ReminderColorToken.sky,
+          isCompleted: false,
+        ),
+        _makeReminder(
+          id: 'done-2',
+          date: date,
+          color: ReminderColorToken.sage,
+          isCompleted: true,
+        ),
+      ];
+
+      final summary = RecurrenceEngine.buildMonthSummary(
+        year: 2026,
+        month: 11,
+        reminders: reminders,
+        autoDates: const <AutoBrazilDate>[],
+      );
+
+      final nov27 = summary.days[date]!;
+      expect(nov27.reminderCount, 3);
+      expect(nov27.pendingReminderCount, 1);
+      expect(nov27.completedReminderCount, 2);
+      expect(nov27.reminderMarkers, const <CalendarDayMarker>[
+        CalendarDayMarker(color: ReminderColorToken.sky, isCompleted: false),
+        CalendarDayMarker(color: ReminderColorToken.coral, isCompleted: true),
+        CalendarDayMarker(color: ReminderColorToken.sage, isCompleted: true),
+      ]);
     });
   });
 }

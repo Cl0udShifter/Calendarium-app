@@ -18,6 +18,7 @@ void main() {
           notifyOnBrazilHolidays: true,
           autoCheckUpdatesOnLaunch: false,
           skippedReleaseTag: 'v0.2.0',
+          themeMode: AppThemeMode.dark,
         ),
         reminders: <Reminder>[
           Reminder(
@@ -116,6 +117,30 @@ void main() {
       ''';
       final res = BackupCodec.decode(payload);
       expect(res.failureOrNull?.code, CoreErrorCode.invalidJson);
+    });
+
+    test('defaults missing themeMode in older v1 backups to system', () {
+      const legacyPayload = '''
+      {
+        "schemaVersion": 1,
+        "exportedAtUtc": "2026-11-27T00:00:00Z",
+        "appVersion": "0.1.0",
+        "settings": {
+          "defaultAllDayNotifyTime": "09:00",
+          "weekStartsOnMonday": false,
+          "showNationalHolidays": true,
+          "showOptionalPoints": true,
+          "showCommemorativeDates": true,
+          "notifyOnBrazilHolidays": false,
+          "autoCheckUpdatesOnLaunch": true,
+          "skippedReleaseTag": null
+        },
+        "reminders": []
+      }
+      ''';
+      final res = BackupCodec.decode(legacyPayload);
+      expect(res.isOk, isTrue);
+      expect(res.valueOrNull!.settings.themeMode, AppThemeMode.system);
     });
   });
 }

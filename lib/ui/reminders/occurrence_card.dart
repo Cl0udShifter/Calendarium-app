@@ -14,12 +14,14 @@ class OccurrenceCard extends StatelessWidget {
     required this.occurrence,
     required this.defaultAllDayTime,
     this.onTap,
+    this.onLongPress,
     this.onToggleComplete,
   });
 
   final TimelineOccurrence occurrence;
   final LocalTime defaultAllDayTime;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onToggleComplete;
 
   @override
@@ -31,6 +33,7 @@ class OccurrenceCard extends StatelessWidget {
       occurrence: occurrence,
       defaultAllDayTime: defaultAllDayTime,
       onTap: onTap,
+      onLongPress: onLongPress,
       onToggleComplete: onToggleComplete,
     );
   }
@@ -112,12 +115,14 @@ class _UserReminderCard extends StatelessWidget {
     required this.occurrence,
     required this.defaultAllDayTime,
     this.onTap,
+    this.onLongPress,
     this.onToggleComplete,
   });
 
   final TimelineOccurrence occurrence;
   final LocalTime defaultAllDayTime;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onToggleComplete;
 
   @override
@@ -136,6 +141,12 @@ class _UserReminderCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(CalendariumRadii.lg),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress != null
+            ? () {
+                HapticFeedback.mediumImpact();
+                onLongPress!();
+              }
+            : null,
         borderRadius: BorderRadius.circular(CalendariumRadii.lg),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),

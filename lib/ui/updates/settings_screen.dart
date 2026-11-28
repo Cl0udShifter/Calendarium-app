@@ -339,6 +339,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Text('Ajustes', style: CalendariumTypography.headline(c.ink)),
         const SizedBox(height: 16),
 
+        // Section: Appearance
+        const _SectionTitle(title: 'Aparência'),
+        const SizedBox(height: 8),
+        _ThemeModeSelector(
+          current: s.themeMode,
+          onSelected: (mode) => _saveSettings(s.copyWith(themeMode: mode)),
+        ),
+        const SizedBox(height: 20),
+
         // Section: Calendar & Brazil dates
         const _SectionTitle(title: 'Calendário e Datas do Brasil'),
         const SizedBox(height: 8),
@@ -452,21 +461,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 20),
 
-        // Section: Updates (GitHub Releases)
-        const _SectionTitle(title: 'Atualizações (GitHub Releases)'),
+        // Section: Updates
+        const _SectionTitle(title: 'Atualizações'),
         const SizedBox(height: 8),
         _SettingsGroup(
           children: <Widget>[
             _SwitchRow(
               title: 'Verificar ao abrir o app',
-              subtitle: 'Consulta Cl0udShifter/Calendarium-app automaticamente',
+              subtitle: 'Consultar atualizações automaticamente',
               value: s.autoCheckUpdatesOnLaunch,
               onChanged: (v) =>
                   _saveSettings(s.copyWith(autoCheckUpdatesOnLaunch: v)),
             ),
             _ActionRow(
               key: const ValueKey<String>('settings_check_updates'),
-              title: 'Verificar atualizacoes agora',
+              title: 'Verificar atualizações agora',
               subtitle: _updateStatusSubtitle(widget.updateProgress),
               trailing: _busyUpdate ||
                       widget.updateProgress.status == UpdateStatus.checking
@@ -674,6 +683,83 @@ class _UpdateCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ThemeModeSelector extends StatelessWidget {
+  const _ThemeModeSelector({
+    required this.current,
+    required this.onSelected,
+  });
+
+  final AppThemeMode current;
+  final ValueChanged<AppThemeMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final modes = AppThemeMode.values;
+    final activeIndex = modes.indexOf(current);
+    final pillColor =
+        c.brightness == Brightness.dark ? c.surfaceElevated : c.bg;
+
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(CalendariumRadii.md),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segmentWidth = constraints.maxWidth / modes.length;
+          return Stack(
+            children: <Widget>[
+              AnimatedPositioned(
+                duration: CalendariumMotion.resolve(
+                  context,
+                  CalendariumMotion.standard,
+                ),
+                curve: CalendariumMotion.easeOut,
+                left: activeIndex * segmentWidth,
+                top: 0,
+                bottom: 0,
+                width: segmentWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: pillColor,
+                    borderRadius: BorderRadius.circular(CalendariumRadii.sm),
+                  ),
+                ),
+              ),
+              Row(
+                children: <Widget>[
+                  for (final mode in modes)
+                    Expanded(
+                      child: GestureDetector(
+                        key: ValueKey<String>('theme_mode_${mode.wireValue}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          onSelected(mode);
+                        },
+                        child: Center(
+                          child: Text(
+                            CalendariumFormat.themeModeLabel(mode),
+                            style: CalendariumTypography.label(
+                              mode == current ? c.primary : c.muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -98,7 +98,15 @@ abstract final class CalendariumFormat {
     return switch (category) {
       AutoDateCategory.nationalHoliday => 'Feriado',
       AutoDateCategory.optionalPoint => 'Facultativo',
-      AutoDateCategory.commemorative => 'Data BR',
+      AutoDateCategory.commemorative => 'Comemorativa',
+    };
+  }
+
+  static String themeModeLabel(AppThemeMode mode) {
+    return switch (mode) {
+      AppThemeMode.system => 'Sistema',
+      AppThemeMode.light => 'Claro',
+      AppThemeMode.dark => 'Escuro',
     };
   }
 

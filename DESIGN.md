@@ -297,22 +297,22 @@ Na grade mensal, celulas nao selecionadas e sem feriado nacional recebem preench
 ### Arquitetura das 4 Superficies Principais
 
 #### 1. Tela de Calendario (`lib/ui/calendar/`)
-- **Cabecalho compacto (`60px`)**: a esquerda, ano discreto (`12px` muted) sobre o nome do mes (`22px` bold, tocavel para abrir seletor rapido de mes/ano entre `1900` e `2199`); a direita, botao pill `Hoje` (exibido sempre que o mes ou dia selecionado diferir de hoje) e icone de acesso ao **Guia Anual de Datas BR**.
+- **Cabecalho compacto (`60px`) com zoom semantico**: a esquerda, ano discreto (`12px` muted) sobre o nome do mes (`22px` bold). Tocar no mes executa animacao de zoom-out no proprio calendario exibindo os 12 meses do ano (3x4); tocar no ano executa novo zoom-out exibindo blocos de 12 anos (`1900..2199`). A direita, botao pill `Hoje` e icone do **Guia Anual de Datas BR**.
 - **Grade Mensal (`PageView` horizontal em 120Hz)**:
   - Cabecalho de 7 colunas respeitando `AppSettings.weekStartsOnMonday` (`D S T Q Q S S` ou `S T Q Q S S D`).
-  - 6 linhas fixas (ou altura interpolada suavemente entre 5 e 6 semanas com `AnimatedSize` curto de `180ms` para evitar saltos bruscos).
-  - Cada celula tem altura fixa de `44px`, `4px` de gutter entre celulas, numero centralizado no topo e trilha de ate **3 pontos de `4px`** (`CalendarDaySummary.reminderColors`) abaixo do numero.
+  - Altura adaptativa suave entre 5 e 6 semanas (`180ms easeOutCubic`), com cache de mes em memoria e fundo opaco `bg` para eliminar qualquer piscada escura durante swipe horizontal.
+  - Cada celula tem altura fixa de `44px`, `4px` de gutter, suporte a **toque longo (long-press)** para abrir diretamente a folha de criacao rapida naquela data, e marcadores abaixo do numero: ate 3 pontos (`4.5px`, preenchido para pendente e opacidade reduzida para concluido) quando `reminderCount <= 3`, ou 2 pontos + indicador tabular `+N` quando houver 4 ou mais lembretes.
 - **Painel do Dia Selecionado (abaixo da grade)**:
-  - Cabecalho de secao com data por extenso (`Sex, 27 nov` + badge `Hoje` se aplicavel) e contador discreto (`3 itens`).
-  - Lista rolavel (`ListView.separated`, gap `8px`) exibindo `watchDayOccurrences(selectedDate)` na ordem exata do contrato: datas automaticas BR no topo -> lembretes dia inteiro -> lembretes com horario ascendente.
-  - **Estado vazio do dia**: cartao silencioso em `surface` com texto direto ("Dia livre") e atalho inline "+ Adicionar para este dia" (sem ilustracoes genericas).
+  - Cabecalho de secao com data por extenso (`Sex, 27 nov` + badge `Hoje` se aplicavel), botao `Expandir` quando houver 4 ou mais itens (abrindo folha ampla com todos os compromissos do dia) e contador discreto (`3 itens`).
+  - Lista rolavel (`ListView.separated`, gap `8px`) exibindo `watchDayOccurrences(selectedDate)` com suporte a **toque longo** e **swipe para a esquerda** para excluir com confirmacao.
+  - **Estado vazio do dia**: cartao silencioso em `surface` com texto direto ("Dia livre") e atalho inline "+ Adicionar neste dia" (sem ilustracoes genericas).
   - Padding inferior de `88px` para que o FAB nunca cubra o ultimo item da lista ao rolar ate o fim.
 
 #### 2. Tela de Lembretes / Agenda (`lib/ui/reminders/`)
-- **Cabecalho**: titulo `Lembretes` + campo de busca inline (`44px`, fundo `surface`, icone de lupa e botao limpar).
-- **Linha de filtros horizontais (chips)**: `Todos`, `Lembretes`, `Datas BR`, `Concluidos` (toggle), conectados diretamente a `TimelineFilter`.
-- **Lista cronologica agrupada por data**: cabecalhos sticky ou agrupados por dia (`Hoje - Sex, 27 nov`, `Seg, 30 nov`), exibindo cartoes de `TimelineOccurrence`.
-- **Gestos na linha**: toque abre edicao completa; toque no circulo a esquerda aciona `toggleOccurrenceCompletion` com feedback haptico leve (`HapticFeedback.lightImpact()`); deslize para esquerda oferece acao rapida de excluir com confirmacao via snackbar de desfazer ou dialogo seguro.
+- **Cabecalho**: titulo `Lembretes` + pilula de periodo (`30 dias`, `Este mes`, `Ano YYYY`) que abre um **bottom sheet arredondado** no mesmo padrao visual do seletor de Repeticao.
+- **Busca + Toggle de concluidos**: campo de busca inline (`48px`, fundo `surface`) lado a lado com botao dedicado de olho (`48x48px`) para ocultar/mostrar lembretes concluidos, separando claramente acao binaria de filtro de categoria.
+- **Segmented control de 3 partes fixas** (`Tudo | Lembretes | Datas`): ocupa 100% da largura util sem scroll horizontal, com pilula deslizante de `180ms`.
+- **Lista cronologica agrupada por data**: cabecalhos agrupados por dia, com toque para editar, toque no circulo para concluir, e **toque longo ou deslize para a esquerda** para excluir com confirmacao.
 
 #### 3. Fluxo de Criacao / Edicao Rapida (`lib/ui/reminders/`)
 - Acionado pelo FAB circular (`56px`) nas abas Calendario e Lembretes.
@@ -332,10 +332,11 @@ Na grade mensal, celulas nao selecionadas e sem feriado nacional recebem preench
 #### 4. Guia Anual de Datas BR, Ajustes e Updates (`lib/ui/updates/` + Ajustes)
 - **Guia Anual de Datas BR** (acessivel do cabecalho do Calendario): seletor de ano (`< 2026 >`, faixa `1900..2199`), filtro por categoria (`Feriados`, `Facultativos`, `Comemorativas`), lista com data, dia da semana, contagem regressiva ("em 28 dias" / "passou") e botao discreto "+ Lembrete" para criar lembrete naquela data.
 - **Tela de Ajustes** (3a aba da barra inferior): secoes em cartoes agrupados (`surface`, raio `16px`, sem sombra) para:
+  - **Aparencia**: seletor segmentado de 3 opcoes (`Sistema`, `Claro`, `Escuro`) persistido em `AppSettings.themeMode`.
   - **Calendario e Datas do Brasil**: inicio da semana (Domingo/Segunda), toggles para `showNationalHolidays`, `showOptionalPoints`, `showCommemorativeDates`.
   - **Notificacoes**: horario padrao de lembretes dia inteiro (`defaultAllDayNotifyTime`), opt-in `notifyOnBrazilHolidays`, status de permissao com botao de solicitar/reagendar (`rescheduleAllNotifications`).
   - **Backup Local (JSON)**: botoes `Exportar backup` e `Importar backup` (escolha explicita entre "Mesclar com existentes" ou "Substituir tudo", exibindo o resumo `ImportBackupReport` ao concluir).
-  - **Atualizacoes (GitHub Releases)**: toggle `autoCheckUpdatesOnLaunch`, versao atual instalada, botao `Verificar atualizacoes` e cartao dedicado de `UpdateProgress`:
+  - **Atualizacoes**: toggle `Verificar ao abrir o app` ("Consultar atualizacoes automaticamente"), botao `Verificar atualizacoes agora` e cartao dedicado de `UpdateProgress`:
     - Quando `updateAvailable`: mostra versao, notas da release, botao `Baixar e instalar` (Android APK) ou `Abrir no SideStore` (iOS), e acao secundaria `Ignorar esta versao` (`skipReleaseTag`).
     - Quando `downloading`: barra de progresso linear fina (`4px`, cor primaria) com bytes/percentual em `tabularFigures` e aviso de validacao SHA-256.
     - Quando `failed`: mensagem amigavel de `UpdateFailure` com botao para tentar novamente ou abrir a pagina da Release no navegador.
@@ -407,7 +408,7 @@ A linguagem de forma e **suave e tatil**, sem cantos retos rigidos nem arredonda
   - Estado concluido (`isCompleted == true`): checkbox preenchido na cor do token, titulo riscado com opacidade `50%`, sem remover abruptamente o item da tela.
 - **Variante `autoBrazilDate`**: container tintado conforme `AutoDateCategory` (`holiday-bg`, `optional-point-bg` ou `commemorative-bg`), raio `16px`, padding `14px 16px`.
   - Esquerda: titulo em `Body Medium` na cor da categoria + `subtitle`/`description` em `Caption` (`muted`).
-  - Direita: pill compacto (`bg` sobre superficie tintada) com rotulo curto (`Feriado`, `Facultativo` ou `Data BR`).
+  - Direita: pill compacto (`bg` sobre superficie tintada) com rotulo curto (`Feriado`, `Facultativo` ou `Comemorativa`).
 
 ### Chips & Filters
 - Altura `34px`, raio `full`, padding horizontal `14px`.

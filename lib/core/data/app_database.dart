@@ -61,6 +61,9 @@ class AppSettingsTable extends Table {
       .withDefault(const Constant<bool>(true))();
   TextColumn get skippedReleaseTag =>
       text().named('skipped_release_tag').nullable()();
+  TextColumn get themeMode => text()
+      .named('theme_mode')
+      .withDefault(const Constant<String>('system'))();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
@@ -77,13 +80,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
           await m.createAll();
           await _ensureDefaultSettingsRow();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(appSettingsTable, appSettingsTable.themeMode);
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           await _ensureDefaultSettingsRow();

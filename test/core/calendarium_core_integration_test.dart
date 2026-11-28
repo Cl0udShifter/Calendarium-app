@@ -225,4 +225,17 @@ void main() {
     expect(afterSkip.isOk, isTrue);
     expect(afterSkip.valueOrNull, isNull);
   });
+
+  test('themeMode persists in SQLite settings and emits reactively', () async {
+    final initial = await core.watchSettings().first;
+    expect(initial.themeMode, AppThemeMode.system);
+
+    final saveRes = await core.updateSettings(
+      initial.copyWith(themeMode: AppThemeMode.dark),
+    );
+    expect(saveRes.isOk, isTrue);
+
+    final updated = await core.watchSettings().first;
+    expect(updated.themeMode, AppThemeMode.dark);
+  });
 }

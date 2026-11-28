@@ -292,7 +292,11 @@ abstract final class RecurrenceEngine {
     final lastDay = LocalDate(year, month, LocalDate.daysInMonth(year, month));
 
     final colorsByDay = <LocalDate, List<ReminderColorToken>>{};
+    final pendingMarkersByDay = <LocalDate, List<CalendarDayMarker>>{};
+    final completedMarkersByDay = <LocalDate, List<CalendarDayMarker>>{};
     final countByDay = <LocalDate, int>{};
+    final pendingCountByDay = <LocalDate, int>{};
+    final completedCountByDay = <LocalDate, int>{};
     final nationalHolidayDays = <LocalDate>{};
     final optionalPointDays = <LocalDate>{};
     final commemorativeDays = <LocalDate>{};
@@ -313,6 +317,30 @@ abstract final class RecurrenceEngine {
       final dates = occurrencesInRange(reminder, firstDay, lastDay);
       for (final day in dates) {
         countByDay[day] = (countByDay[day] ?? 0) + 1;
+        final completed = isOccurrenceCompleted(reminder, day);
+        if (completed) {
+          completedCountByDay[day] = (completedCountByDay[day] ?? 0) + 1;
+          final completedMarkers = completedMarkersByDay.putIfAbsent(
+            day,
+            () => <CalendarDayMarker>[],
+          );
+          if (completedMarkers.length < 3) {
+            completedMarkers.add(
+              CalendarDayMarker(color: reminder.color, isCompleted: true),
+            );
+          }
+        } else {
+          pendingCountByDay[day] = (pendingCountByDay[day] ?? 0) + 1;
+          final pendingMarkers = pendingMarkersByDay.putIfAbsent(
+            day,
+            () => <CalendarDayMarker>[],
+          );
+          if (pendingMarkers.length < 3) {
+            pendingMarkers.add(
+              CalendarDayMarker(color: reminder.color, isCompleted: false),
+            );
+          }
+        }
         final colors =
             colorsByDay.putIfAbsent(day, () => <ReminderColorToken>[]);
         if (colors.length < 3 && !colors.contains(reminder.color)) {
@@ -330,12 +358,22 @@ abstract final class RecurrenceEngine {
 
     final days = <LocalDate, CalendarDaySummary>{};
     for (final day in activeDays) {
+      final pending = pendingMarkersByDay[day] ?? const <CalendarDayMarker>[];
+      final completed =
+          completedMarkersByDay[day] ?? const <CalendarDayMarker>[];
+      final combinedMarkers = <CalendarDayMarker>[
+        ...pending,
+        ...completed,
+      ].take(3).toList();
       days[day] = CalendarDaySummary(
         date: day,
         reminderColors: List<ReminderColorToken>.unmodifiable(
           colorsByDay[day] ?? const <ReminderColorToken>[],
         ),
+        reminderMarkers: List<CalendarDayMarker>.unmodifiable(combinedMarkers),
         reminderCount: countByDay[day] ?? 0,
+        pendingReminderCount: pendingCountByDay[day] ?? 0,
+        completedReminderCount: completedCountByDay[day] ?? 0,
         hasNationalHoliday: nationalHolidayDays.contains(day),
         hasOptionalPoint: optionalPointDays.contains(day),
         hasCommemorativeDate: commemorativeDays.contains(day),

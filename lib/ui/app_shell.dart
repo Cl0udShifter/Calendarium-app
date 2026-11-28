@@ -22,14 +22,14 @@ class CalendariumApp extends StatefulWidget {
     required this.core,
     this.initialFailure,
     this.todayOverride,
-    this.themeMode = ThemeMode.system,
+    this.themeMode,
     this.autoCheckUpdates = true,
   });
 
   final CalendariumCore core;
   final CoreFailure? initialFailure;
   final LocalDate? todayOverride;
-  final ThemeMode themeMode;
+  final ThemeMode? themeMode;
   final bool autoCheckUpdates;
 
   @override
@@ -40,16 +40,32 @@ class _CalendariumAppState extends State<CalendariumApp>
     with WidgetsBindingObserver {
   CoreFailure? _startupFailure;
   bool _retryingInit = false;
+  AppThemeMode _persistedThemeMode = AppThemeMode.system;
+  StreamSubscription<AppSettings>? _themeSub;
 
   @override
   void initState() {
     super.initState();
     _startupFailure = widget.initialFailure;
     WidgetsBinding.instance.addObserver(this);
+    if (_startupFailure == null) {
+      _subscribeTheme();
+    }
+  }
+
+  void _subscribeTheme() {
+    unawaited(_themeSub?.cancel());
+    _themeSub = widget.core.watchSettings().listen((settings) {
+      if (!mounted) return;
+      if (settings.themeMode != _persistedThemeMode) {
+        setState(() => _persistedThemeMode = settings.themeMode);
+      }
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_themeSub?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -70,6 +86,18 @@ class _CalendariumAppState extends State<CalendariumApp>
       _retryingInit = false;
       _startupFailure = res.failureOrNull;
     });
+    if (_startupFailure == null) {
+      _subscribeTheme();
+    }
+  }
+
+  ThemeMode _resolveThemeMode() {
+    if (widget.themeMode != null) return widget.themeMode!;
+    return switch (_persistedThemeMode) {
+      AppThemeMode.system => ThemeMode.system,
+      AppThemeMode.light => ThemeMode.light,
+      AppThemeMode.dark => ThemeMode.dark,
+    };
   }
 
   @override
@@ -79,7 +107,7 @@ class _CalendariumAppState extends State<CalendariumApp>
       debugShowCheckedModeBanner: false,
       theme: CalendariumTheme.light(),
       darkTheme: CalendariumTheme.dark(),
-      themeMode: widget.themeMode,
+      themeMode: _resolveThemeMode(),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const <Locale>[Locale('pt', 'BR')],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -206,8 +234,10 @@ class CalendariumHomeShell extends StatefulWidget {
   State<CalendariumHomeShell> createState() => _CalendariumHomeShellState();
 }
 
-class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
+class _CalendariumHomeShellState extends State<CalendariumHomeShell>
+    with SingleTickerProviderStateMixin {
   int _tabIndex = 0;
+  int _tabDirection = 1;
   late LocalDate _selectedDate;
   bool _fabVisible = true;
   bool _bannerDismissed = false;
@@ -218,11 +248,17 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
 
   StreamSubscription<AppSettings>? _settingsSub;
   StreamSubscription<UpdateProgress>? _updateSub;
+  late final AnimationController _tabTransitionController;
 
   @override
   void initState() {
     super.initState();
     _selectedDate = widget.today;
+    _tabTransitionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 160),
+      value: 1.0,
+    );
     _settingsSub = widget.core.watchSettings().listen((settings) {
       if (!mounted) return;
       setState(() => _settings = settings);
@@ -241,9 +277,28 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
 
   @override
   void dispose() {
+    _tabTransitionController.dispose();
     unawaited(_settingsSub?.cancel());
     unawaited(_updateSub?.cancel());
     super.dispose();
+  }
+
+  void _selectTab(int nextIndex) {
+    if (nextIndex == _tabIndex) return;
+    HapticFeedback.selectionClick();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      _tabDirection = nextIndex > _tabIndex ? 1 : -1;
+      _tabIndex = nextIndex;
+      _fabVisible = true;
+    });
+    if (disableAnimations) {
+      _tabTransitionController.value = 1.0;
+    } else {
+      _tabTransitionController
+        ..value = 0.0
+        ..forward();
+    }
   }
 
   void _showFeedback(String message, {bool isError = false}) {
@@ -287,9 +342,9 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
         );
         if (!mounted || outcome == null) return;
         if (outcome == ReminderEditorOutcome.deleted) {
-          _showFeedback('Lembrete excluido.');
+          _showFeedback('Lembrete excluído.');
         } else if (outcome == ReminderEditorOutcome.notFound) {
-          _showFeedback('Este lembrete nao existe mais.');
+          _showFeedback('Este lembrete não existe mais.');
         }
       },
       onErr: (failure) async {
@@ -318,7 +373,7 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
     );
   }
 
-  Future<void> _deleteFromSwipe(TimelineOccurrence occurrence) async {
+  Future<void> _confirmAndDeleteReminder(TimelineOccurrence occurrence) async {
     final reminderId = occurrence.sourceReminderId;
     if (reminderId == null) return;
     final confirmed = await showDialog<bool>(
@@ -340,6 +395,7 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
               child: const Text('Cancelar'),
             ),
             TextButton(
+              key: const ValueKey<String>('confirm_delete_reminder_button'),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(
                 'Excluir',
@@ -354,7 +410,7 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
     final res = await widget.core.deleteReminder(reminderId);
     if (!mounted) return;
     res.fold(
-      onOk: (_) => _showFeedback('Lembrete excluido.'),
+      onOk: (_) => _showFeedback('Lembrete excluído.'),
       onErr: (f) => _showFeedback(
         CalendariumFormat.failureMessage(f),
         isError: true,
@@ -370,6 +426,11 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
             _updateProgress.status == UpdateStatus.readyToInstall;
     final showFab = _tabIndex != 2;
 
+    final curvedTabAnim = CurvedAnimation(
+      parent: _tabTransitionController,
+      curve: CalendariumMotion.easeOut,
+    );
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -378,50 +439,66 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
             if (!_bannerDismissed && _tabIndex != 2)
               UpdateBanner(
                 progress: _updateProgress,
-                onInspect: () => setState(() => _tabIndex = 2),
+                onInspect: () => _selectTab(2),
                 onDismiss: () => setState(() => _bannerDismissed = true),
               ),
             Expanded(
-              child: IndexedStack(
-                index: _tabIndex,
-                children: <Widget>[
-                  CalendarScreen(
-                    core: widget.core,
-                    settings: _settings,
-                    today: widget.today,
-                    selectedDate: _selectedDate,
-                    onSelectDate: (date) =>
-                        setState(() => _selectedDate = date),
-                    onCreateReminderForDate: _openCreateReminder,
-                    onEditOccurrence: _openEditOccurrence,
-                    onToggleOccurrence: _toggleOccurrence,
-                    onScrollDirectionChanged: (visible) {
-                      if (_fabVisible != visible) {
-                        setState(() => _fabVisible = visible);
-                      }
-                    },
-                  ),
-                  RemindersScreen(
-                    core: widget.core,
-                    settings: _settings,
-                    today: widget.today,
-                    onCreateReminder: () => _openCreateReminder(_selectedDate),
-                    onEditOccurrence: _openEditOccurrence,
-                    onToggleOccurrence: _toggleOccurrence,
-                    onDeleteReminder: _deleteFromSwipe,
-                    onScrollDirectionChanged: (visible) {
-                      if (_fabVisible != visible) {
-                        setState(() => _fabVisible = visible);
-                      }
-                    },
-                  ),
-                  SettingsScreen(
-                    core: widget.core,
-                    settings: _settings,
-                    updateProgress: _updateProgress,
-                    onFeedback: _showFeedback,
-                  ),
-                ],
+              child: AnimatedBuilder(
+                animation: curvedTabAnim,
+                builder: (context, child) {
+                  final t = curvedTabAnim.value;
+                  final dx = (1.0 - t) * 14.0 * _tabDirection;
+                  return Opacity(
+                    opacity: (0.45 + 0.55 * t).clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(dx, 0),
+                      child: child,
+                    ),
+                  );
+                },
+                child: IndexedStack(
+                  index: _tabIndex,
+                  children: <Widget>[
+                    CalendarScreen(
+                      core: widget.core,
+                      settings: _settings,
+                      today: widget.today,
+                      selectedDate: _selectedDate,
+                      onSelectDate: (date) =>
+                          setState(() => _selectedDate = date),
+                      onCreateReminderForDate: _openCreateReminder,
+                      onEditOccurrence: _openEditOccurrence,
+                      onToggleOccurrence: _toggleOccurrence,
+                      onDeleteReminder: _confirmAndDeleteReminder,
+                      onScrollDirectionChanged: (visible) {
+                        if (_fabVisible != visible) {
+                          setState(() => _fabVisible = visible);
+                        }
+                      },
+                    ),
+                    RemindersScreen(
+                      core: widget.core,
+                      settings: _settings,
+                      today: widget.today,
+                      onCreateReminder: () =>
+                          _openCreateReminder(_selectedDate),
+                      onEditOccurrence: _openEditOccurrence,
+                      onToggleOccurrence: _toggleOccurrence,
+                      onDeleteReminder: _confirmAndDeleteReminder,
+                      onScrollDirectionChanged: (visible) {
+                        if (_fabVisible != visible) {
+                          setState(() => _fabVisible = visible);
+                        }
+                      },
+                    ),
+                    SettingsScreen(
+                      core: widget.core,
+                      settings: _settings,
+                      updateProgress: _updateProgress,
+                      onFeedback: _showFeedback,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -457,13 +534,7 @@ class _CalendariumHomeShellState extends State<CalendariumHomeShell> {
         currentIndex: _tabIndex,
         showUpdateDot: hasUpdateBadge,
         borderColor: c.border,
-        onSelect: (index) {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _tabIndex = index;
-            _fabVisible = true;
-          });
-        },
+        onSelect: _selectTab,
       ),
     );
   }

@@ -193,6 +193,7 @@ final class DriftSettingsRepository implements SettingsRepository {
               settings.autoCheckUpdatesOnLaunch,
             ),
             skippedReleaseTag: Value<String?>(settings.skippedReleaseTag),
+            themeMode: Value<String>(settings.themeMode.wireValue),
           ),
         );
   }
@@ -207,6 +208,8 @@ final class DriftSettingsRepository implements SettingsRepository {
       notifyOnBrazilHolidays: row.notifyOnBrazilHolidays,
       autoCheckUpdatesOnLaunch: row.autoCheckUpdatesOnLaunch,
       skippedReleaseTag: row.skippedReleaseTag,
+      themeMode:
+          AppThemeMode.tryFromWireValue(row.themeMode) ?? AppThemeMode.system,
     );
   }
 }

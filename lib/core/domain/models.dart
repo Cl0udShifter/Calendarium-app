@@ -154,6 +154,7 @@ final class AppSettings {
     this.notifyOnBrazilHolidays = false,
     this.autoCheckUpdatesOnLaunch = true,
     this.skippedReleaseTag,
+    this.themeMode = AppThemeMode.system,
   });
 
   final LocalTime defaultAllDayNotifyTime;
@@ -164,6 +165,7 @@ final class AppSettings {
   final bool notifyOnBrazilHolidays;
   final bool autoCheckUpdatesOnLaunch;
   final String? skippedReleaseTag;
+  final AppThemeMode themeMode;
 
   AppSettings copyWith({
     LocalTime? defaultAllDayNotifyTime,
@@ -174,6 +176,7 @@ final class AppSettings {
     bool? notifyOnBrazilHolidays,
     bool? autoCheckUpdatesOnLaunch,
     Object? skippedReleaseTag = _sentinel,
+    AppThemeMode? themeMode,
   }) {
     return AppSettings(
       defaultAllDayNotifyTime:
@@ -190,6 +193,7 @@ final class AppSettings {
       skippedReleaseTag: identical(skippedReleaseTag, _sentinel)
           ? this.skippedReleaseTag
           : skippedReleaseTag as String?,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 
@@ -204,7 +208,8 @@ final class AppSettings {
             other.showCommemorativeDates == showCommemorativeDates &&
             other.notifyOnBrazilHolidays == notifyOnBrazilHolidays &&
             other.autoCheckUpdatesOnLaunch == autoCheckUpdatesOnLaunch &&
-            other.skippedReleaseTag == skippedReleaseTag);
+            other.skippedReleaseTag == skippedReleaseTag &&
+            other.themeMode == themeMode);
   }
 
   @override
@@ -217,22 +222,50 @@ final class AppSettings {
         notifyOnBrazilHolidays,
         autoCheckUpdatesOnLaunch,
         skippedReleaseTag,
+        themeMode,
       );
+}
+
+final class CalendarDayMarker {
+  const CalendarDayMarker({
+    required this.color,
+    required this.isCompleted,
+  });
+
+  final ReminderColorToken color;
+  final bool isCompleted;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is CalendarDayMarker &&
+            other.color == color &&
+            other.isCompleted == isCompleted);
+  }
+
+  @override
+  int get hashCode => Object.hash(color, isCompleted);
 }
 
 final class CalendarDaySummary {
   const CalendarDaySummary({
     required this.date,
     required this.reminderColors,
+    this.reminderMarkers = const <CalendarDayMarker>[],
     required this.reminderCount,
+    int? pendingReminderCount,
+    this.completedReminderCount = 0,
     required this.hasNationalHoliday,
     required this.hasOptionalPoint,
     required this.hasCommemorativeDate,
-  });
+  }) : pendingReminderCount = pendingReminderCount ?? reminderCount;
 
   final LocalDate date;
   final List<ReminderColorToken> reminderColors;
+  final List<CalendarDayMarker> reminderMarkers;
   final int reminderCount;
+  final int pendingReminderCount;
+  final int completedReminderCount;
   final bool hasNationalHoliday;
   final bool hasOptionalPoint;
   final bool hasCommemorativeDate;

@@ -646,4 +646,224 @@ void main() {
     expect(find.text('Dia livre'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'Calendar semantic zoom transitions Month -> Year -> Decade -> Month',
+      (tester) async {
+    final core = FakeCalendariumCore();
+    addTearDown(core.dispose);
+
+    await pumpApp(tester, core);
+
+    // Month -> Year
+    await tester.tap(find.byKey(const ValueKey<String>('month_year_selector')));
+    await tester.pumpAndSettle();
+    expect(find.text('Meses do ano'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('year_month_2026_1')),
+        findsOneWidget);
+
+    // Year -> Decade
+    await tester.tap(find.byKey(const ValueKey<String>('month_year_selector')));
+    await tester.pumpAndSettle();
+    expect(find.text('Selecionar ano'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('decade_year_2028')), findsOneWidget);
+
+    // Decade -> Year (2028) -> Month (Março)
+    await tester.tap(find.byKey(const ValueKey<String>('decade_year_2028')));
+    await tester.pumpAndSettle();
+    expect(find.text('2028'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('year_month_2028_3')));
+    await tester.pumpAndSettle();
+    expect(find.text('Março'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Long-press day creates reminder and long-press reminder deletes it',
+      (tester) async {
+    final core = FakeCalendariumCore();
+    addTearDown(core.dispose);
+
+    await pumpApp(tester, core);
+
+    // Long press Nov 24 opens Quick-Add sheet directly for Nov 24
+    await tester.longPress(
+      find.byKey(const ValueKey<String>('day_cell_2026-11-24')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Novo lembrete'), findsOneWidget);
+    expect(find.text('24 nov 2026'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('reminder_title_field')),
+      'Pagar IPVA',
+    );
+    await tester
+        .tap(find.byKey(const ValueKey<String>('reminder_save_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar IPVA'), findsOneWidget);
+
+    // Long press reminder card opens delete confirmation dialog
+    await tester.longPress(find.text('Pagar IPVA'));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir lembrete?'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('confirm_delete_reminder_button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar IPVA'), findsNothing);
+    expect(find.text('Dia livre'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Reminders segmented filter, completed toggle, range sheet and Comemorativa badge',
+      (tester) async {
+    final now = DateTime.utc(2026, 11, 27, 10);
+    final core = FakeCalendariumCore(
+      initialReminders: <Reminder>[
+        Reminder(
+          id: 'r-open',
+          title: 'Tarefa pendente',
+          date: today,
+          color: ReminderColorToken.sky,
+          createdAtUtc: now,
+          updatedAtUtc: now,
+        ),
+        Reminder(
+          id: 'r-done',
+          title: 'Tarefa concluída',
+          date: today,
+          color: ReminderColorToken.sage,
+          isCompleted: true,
+          createdAtUtc: now,
+          updatedAtUtc: now,
+        ),
+      ],
+    );
+    addTearDown(core.dispose);
+
+    await pumpApp(tester, core);
+
+    await tester.tap(find.byKey(const ValueKey<String>('nav_reminders')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tarefa pendente'), findsOneWidget);
+    expect(find.text('Tarefa concluída'), findsOneWidget);
+
+    // Toggle hide completed via eye button
+    await tester.tap(
+      find.byKey(const ValueKey<String>('toggle_completed_button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tarefa pendente'), findsOneWidget);
+    expect(find.text('Tarefa concluída'), findsNothing);
+
+    // Open range bottom sheet and switch to full year, then filter Datas to see Comemorativa badge
+    await tester.tap(
+      find.byKey(const ValueKey<String>('timeline_range_button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Período exibido'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('range_option_currentYear')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('source_filter_brazilDatesOnly')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tarefa pendente'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('timeline_search_field')),
+      'Mulher',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Comemorativa'), findsOneWidget);
+    expect(find.text('Data BR'), findsNothing);
+  });
+
+  testWidgets('Many reminders (4+) shows +N indicator and Expandir day sheet',
+      (tester) async {
+    final now = DateTime.utc(2026, 11, 27, 10);
+    final core = FakeCalendariumCore(
+      initialReminders: <Reminder>[
+        for (var i = 1; i <= 5; i++)
+          Reminder(
+            id: 'many-$i',
+            title: 'Compromisso $i',
+            date: today,
+            color:
+                ReminderColorToken.values[i % ReminderColorToken.values.length],
+            isCompleted: i == 5,
+            createdAtUtc: now,
+            updatedAtUtc: now,
+          ),
+      ],
+    );
+    addTearDown(core.dispose);
+
+    await pumpApp(tester, core);
+
+    // Grid cell shows +3 for 5 reminders (2 dots + "+3")
+    expect(find.text('+3'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('expand_day_button')),
+        findsOneWidget);
+
+    // Tap Expandir opens spacious sheet with all 5 items
+    await tester.tap(find.byKey(const ValueKey<String>('expand_day_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Compromisso 5'), findsWidgets);
+  });
+
+  testWidgets(
+      'Settings switches app theme mode and shows simplified Updates copy',
+      (tester) async {
+    final core = FakeCalendariumCore();
+    addTearDown(core.dispose);
+
+    // Do not force themeMode override so AppSettings.themeMode drives MaterialApp
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      CalendariumApp(
+        core: core,
+        todayOverride: today,
+        autoCheckUpdates: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('nav_settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aparência'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('theme_mode_dark')));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+
+    final settingsScrollable = find.descendant(
+      of: find.byKey(const ValueKey<String>('settings_list')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Consultar atualizações automaticamente'),
+      260,
+      scrollable: settingsScrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Atualizações'), findsOneWidget);
+    expect(find.text('Atualizações (GitHub Releases)'), findsNothing);
+  });
 }

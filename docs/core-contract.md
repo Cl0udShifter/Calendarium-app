@@ -44,6 +44,7 @@ final class Err<T, E> extends Result<T, E> {
 | :--- | :--- | :--- |
 | `RecurrenceRule` | `none`, `daily`, `weekly`, `monthly`, `yearly` | Regra de repeticao de um lembrete |
 | `ReminderColorToken` | `coral`, `amber`, `sage`, `sky`, `indigo`, `plum`, `slate` | Token semantico de cor mapeado pela UI em `lib/ui/theme/` |
+| `AppThemeMode` | `system`, `light`, `dark` | Preferencia de tema persistida em `AppSettings` |
 | `AutoDateCategory` | `nationalHoliday`, `optionalPoint`, `commemorative` | Classificacao das datas automaticas do Brasil |
 | `TimelineItemKind` | `userReminder`, `autoBrazilDate` | Origem do item exibido na lista unificada |
 | `UpdateChannel` | `androidApk`, `iosSideStore` | Estrategia de entrega de atualizacao por plataforma |
@@ -95,13 +96,21 @@ Datas brasileiras nao dependem de rede nem de tabela estatica anual; sao geradas
 | `notifyOnBrazilHolidays` | `bool` | `false` | Opt-in para notificar feriados nacionais as `defaultAllDayNotifyTime` |
 | `autoCheckUpdatesOnLaunch` | `bool` | `true` | Verificar GitHub Releases ao abrir o app |
 | `skippedReleaseTag` | `String?` | `null` | Ultima tag ignorada pelo usuario (ex: `v0.2.0`) |
+| `themeMode` | `AppThemeMode` | `system` | Tema escolhido pelo usuario (`system`, `light`, `dark`) |
 
 ### 4.4 Modelos de Leitura para a UI (Projections)
+
+**`CalendarDayMarker`** (marcador individual de lembrete na grade mensal):
+- `color: ReminderColorToken`
+- `isCompleted: bool`
 
 **`CalendarDaySummary`** (otimizado para grade mensal em 120Hz):
 - `date: LocalDate`
 - `reminderColors: List<ReminderColorToken>` (maximo 3 cores distintas para marcadores visuais)
+- `reminderMarkers: List<CalendarDayMarker>` (maximo 3 marcadores ordenados com pendentes primeiro e concluidos depois, preservando estado `isCompleted` por ocorrencia)
 - `reminderCount: int`
+- `pendingReminderCount: int`
+- `completedReminderCount: int`
 - `hasNationalHoliday: bool`
 - `hasOptionalPoint: bool`
 - `hasCommemorativeDate: bool`
@@ -315,6 +324,7 @@ abstract interface class CalendariumCore {
 - `notify_on_brazil_holidays INTEGER NOT NULL DEFAULT 0`
 - `auto_check_updates_on_launch INTEGER NOT NULL DEFAULT 1`
 - `skipped_release_tag TEXT NULL`
+- `theme_mode TEXT NOT NULL DEFAULT 'system'` (`system|light|dark`; migracao v1 -> v2)
 
 ---
 
