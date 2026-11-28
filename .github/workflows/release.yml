@@ -13,7 +13,7 @@ on:
       prerelease:
         description: "Mark as pre-release"
         required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -62,13 +62,11 @@ jobs:
             echo "Missing required Android signing secrets." >&2
             exit 1
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/calendarium-release.jks
-          cat <<EOF > android/key.properties
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=calendarium-release.jks
-          EOF
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/calendarium-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=calendarium-release.jks\n' \
+            "$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')" \
+            "$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')" \
+            "$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')" > android/key.properties
       - run: flutter build apk --release
       - name: Prepare Android APK asset
         env:
@@ -133,7 +131,7 @@ jobs:
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
         run: |
           PRERELEASE_FLAG=""
-          if [[ "$INPUT_PRERELEASE" == "true" || "$TAG" == *-* || "$TAG" == v0.* ]]; then
+          if [[ "$INPUT_PRERELEASE" == "true" || "$TAG" == *-* ]]; then
             PRERELEASE_FLAG="--prerelease"
           fi
 
