@@ -12,9 +12,18 @@
       "developerName": "Daniel Contreira",
       "subtitle": "Calendario simples, lembretes rapidos e feriados do Brasil",
       "localizedDescription": "Aplicativo local-first de calendario mensal, lista unificada de lembretes e datas automaticas do Brasil (feriados nacionais, pontos facultativos e datas comemorativas) com notificacoes offline e backup JSON.",
-      "tintColor": "#E05A47",
+      "iconURL": "https://raw.githubusercontent.com/Cl0udShifter/Calendarium-app/main/assets/icon/app_icon.png",
+      "tintColor": "#0B6E8A",
       "category": "productivity",
       "versions": [
+        {
+          "version": "0.1.2",
+          "date": "2026-11-28",
+          "localizedDescription": "Novo icone definitivo Folha Tatil alinhado ao DESIGN.md (Ritmo Tatil) para iOS e Android (incluindo Adaptive Icon).",
+          "downloadURL": "https://github.com/Cl0udShifter/Calendarium-app/releases/download/v0.1.2/calendarium-ios-v0.1.2-unsigned.ipa",
+          "size": 8881252,
+          "minOSVersion": "13.0"
+        },
         {
           "version": "0.1.1",
           "date": "2026-11-28",
